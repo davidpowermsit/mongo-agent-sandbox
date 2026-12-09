@@ -113,3 +113,30 @@ Code style: plain functions and loops, no generic abstractions, per your saved p
 - **Memory**: MongoDB's default cache is about half of RAM. I cap it at 0.25 GB to keep WSL light.
 - **Types**: int vs double vs NumberInt, as covered under the validator above.
 - **Pinning**: `9.0.8-resolute` stays fixed until you bump it on purpose. The engine packages are apt-pinned at install time, and `apt upgrade` can move them later unless you hold them. I'll mention `apt-mark hold` as an option.
+
+## Changes since approval
+*Added after implementation. Everything above this section is the plan exactly as approved.*
+
+**Corrections to the plan**
+- **mongosh number types** (§3 Data design): the plan says a bare `9` is a double in mongosh and `year` needs `NumberInt(...)`. Testing against the server showed the opposite: mongosh stores whole numbers such as `9` and `2020` as **int**. So `year: 2020` works as written, and a whole-number `rating` needs `Double(9)`. The exercises file and README use the corrected form.
+
+**Design changes**
+- **No `MONGO_URI`** (§3 `.env.example`, `db.py`): `.env` holds `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD` and `MONGO_PORT`. `db.py` builds the localhost URI from them and URL-escapes the credentials, so there is one less value to keep in sync. Kept by decision after the plan review.
+- **`make setup` generates a random password** (§4): instead of copying `.env.example` with its placeholder, setup writes a random password into `.env` and sets the file to mode 600.
+- **Named `/data/configdb` volume** (§3 `docker-compose.yml`): the image declares a second data directory. Left unnamed, it leaked an orphan volume on every restart, so it now has a named volume (`mongo-config`). `make reset` still removes it.
+- **`restart: unless-stopped`** on the container, so a running database comes back after WSL or Docker restarts.
+- **Docker version lookup** (§2 step 2): `apt-cache madison` instead of `apt list --all-versions`, with the same result. `hello-world` runs with `sudo` because the docker group only applies in a new shell.
+
+**Fixes found during verification**
+- `make shell` and `make exercises` printed the database password. Those commands are now silent, and the password was rotated.
+- `title_starts_with` escapes its prefix with `re.escape`, so characters like `.` match literally.
+
+**Additions**
+- `scripts/install-docker.sh`: §2's install steps as a script you can rerun, including `systemctl enable --now docker`.
+- `python-dotenv` runtime dependency, which loads `.env` for the Python code.
+- Extra exercises: GROUP BY and the validator rejecting an insert. Extra tests: three validator rejections, the embedded design, the literal title prefix. 18 tests in total.
+- README section "The validator in action" with examples checked against the server, and a note that `wsl --unregister` deletes the data.
+- Stricter ruff rules: `N`, `C4`, `RET`, `PT`, `PTH`, `RUF`, `PL`, with `PLR2004` off in `tests/`.
+- `.claude/agents/plan-reviewer.md`: a read-only subagent that compares code changes with a plan in `docs/plans/`.
+
+**Verification status (§5):** all steps done. Container healthy on 127.0.0.1; seed counts 11/3/3; all exercises correct (average 7.18, min/max 3.6/9); validator rejections; persistence across restart and reset; pytest, ruff and `mypy --strict` clean; fresh clone works with `make setup` then `make seed`; commits on `main`, no remote.
