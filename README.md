@@ -6,8 +6,8 @@ the same queries are written in typed Python with PyMongo and tested with pytest
 
 | Piece | Version |
 |---|---|
-| MongoDB (Docker image) | `mongo:9.0.8-resolute` (includes mongosh 2.x) |
-| Docker Engine / Compose | 29.10.1 / v5.x (Docker's apt repo, inside WSL) |
+| MongoDB (Docker image) | `mongo:9.0.8-resolute` (includes mongosh 2.14.3) |
+| Docker Engine / Compose | 29.10.1 / v5.8.1 (Docker's apt repo, inside WSL) |
 | Python / PyMongo | 3.14 / 4.20.2 |
 
 ## Setup (once)
@@ -75,6 +75,27 @@ Python REPL: `uv run --with ipython ipython`, then
 { _id: 1, name: "Alice", movie_id: 4 }
 ```
 
+### The validator in action
+
+The `movies` collection rejects documents that break its schema, just as SQL rejects
+a row with a NULL in a `NOT NULL` column:
+
+```js
+// No country, and year is text: refused
+db.movies.insertOne({ title: "Bad Movie", rating: 5.0, year: "2020" })
+// MongoServerError: Document failed validation
+
+// Whole-number rating without Double(): stored as an int, so also refused
+db.movies.insertOne({ title: "Int Rating", rating: 9, year: 2020, country: "Ireland" })
+// MongoServerError: Document failed validation
+
+// Valid
+db.movies.insertOne({ title: "Ok", rating: Double(9), year: 2020, country: "Ireland" })
+// { acknowledged: true, insertedId: ObjectId('...') }
+```
+Run `db.getCollectionInfos({ name: "movies" })[0].options.validator` to see the schema.
+Run `make seed` afterwards to remove anything you inserted.
+
 ## SQL to MongoDB cheat sheet
 
 | SQL | MongoDB (mongosh) |
@@ -108,7 +129,8 @@ Python REPL: `uv run --with ipython ipython`, then
 
 - **Data persistence**: data lives in a Docker named volume inside the WSL virtual
   disk. It survives `make down`, `wsl --shutdown` and reboots. Only `make reset` (or
-  `docker compose down -v`) deletes it.
+  `docker compose down -v`) deletes it. Unregistering the WSL distro
+  (`wsl --unregister`) deletes the whole virtual disk, including this data.
 - **Credentials**: the root user is created from `.env` only on the **first** start
   with an empty volume. If you change the password in `.env` afterwards, run
   `make reset`. `.env` is git-ignored; `.env.example` is the template.
@@ -129,7 +151,7 @@ Python REPL: `uv run --with ipython ipython`, then
 ## Removing everything
 
 ```bash
-make reset && docker compose down -v      # remove container + data
+docker compose down -v                    # remove container + data volumes
 docker image rm mongo:9.0.8-resolute
 cd .. && rm -rf nosql-movies
 ```

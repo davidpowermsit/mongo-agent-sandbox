@@ -14,10 +14,19 @@ def titles(docs: list[dict[str, Any]]) -> list[str]:
 
 
 def test_titles_and_years(db: Db) -> None:
-    result = queries.titles_and_years(db)
-    assert len(result) == 11
-    assert result[0] == {"title": "Titanic", "year": 1997}
-    assert all(set(doc) == {"title", "year"} for doc in result)
+    assert queries.titles_and_years(db) == [
+        {"title": "Titanic", "year": 1997},
+        {"title": "Godfather", "year": 2022},
+        {"title": "Redemption", "year": 2013},
+        {"title": "Pulp Fiction", "year": 1994},
+        {"title": "Amour", "year": 2015},
+        {"title": "Love in Paris", "year": 2008},
+        {"title": "Joker", "year": 2019},
+        {"title": "The Forest", "year": 2019},
+        {"title": "Forrest Gump", "year": 1994},
+        {"title": "12 Angry Men", "year": 1957},
+        {"title": "The Room", "year": 2003},
+    ]
 
 
 def test_movies_from_france(db: Db) -> None:
@@ -81,6 +90,11 @@ def test_us_sorted_by_rating_desc(db: Db) -> None:
 def test_title_starts_with_the(db: Db) -> None:
     result = queries.title_starts_with(db, "The")
     assert titles(result) == ["The Forest", "The Room"]
+
+
+def test_title_prefix_is_literal_not_regex(db: Db) -> None:
+    # Unescaped, "T.e" would be a regex matching "The ...".
+    assert queries.title_starts_with(db, "T.e") == []
 
 
 def test_total_count(db: Db) -> None:

@@ -5,6 +5,7 @@ Results are sorted by _id unless the SQL asks for another order: MongoDB, like
 SQL, does not promise any order without a sort.
 """
 
+import re
 from typing import Any
 
 from pymongo.database import Database
@@ -61,7 +62,8 @@ def country_by_rating_desc(db: Db, country: str) -> list[Doc]:
 def title_starts_with(db: Db, prefix: str) -> list[Doc]:
     """SELECT * FROM movies WHERE title LIKE 'The%';"""
     # Anchored regex ^ = LIKE 'x%'. Unlike SQLite's LIKE, it is case-sensitive.
-    query = {"title": {"$regex": f"^{prefix}"}}
+    # re.escape makes characters like "." or "(" in the prefix match literally.
+    query = {"title": {"$regex": f"^{re.escape(prefix)}"}}
     return list(db.movies.find(query).sort("_id"))
 
 
