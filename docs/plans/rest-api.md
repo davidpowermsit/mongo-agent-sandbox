@@ -128,7 +128,7 @@ Code style: plain functions and loops, no generic abstractions, per your saved p
 - **Docker version lookup** (§2 step 2): `apt-cache madison` instead of `apt list --all-versions`, with the same result. `hello-world` runs with `sudo` because the docker group only applies in a new shell.
 
 **Fixes found during verification**
-- `make shell` and `make exercises` printed the database password. Those commands are now silent, and the password was rotated.
+- `make shell` and `make exercises` printed the database password. Those commands are no longer echoed, and the password was rotated. The password is still passed to mongosh as a `-p` argument, so any local user running `ps` could see it while mongosh runs. That is accepted for a single-user, localhost-only sandbox.
 - `title_starts_with` escapes its prefix with `re.escape`, so characters like `.` match literally.
 
 **Additions**

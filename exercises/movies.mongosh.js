@@ -92,6 +92,7 @@ show("Bonus B. users_referenced + $lookup (= JOIN)",
     { $lookup: { from: "movies", localField: "movie_id", foreignField: "_id", as: "movie" } },
     { $unwind: "$movie" }, // $lookup gives an array; turn it into one doc per match
     { $project: { _id: 0, name: 1, title: "$movie.title" } },
+    { $sort: { name: 1 } }, // ORDER BY users.name: without it the order isn't guaranteed
   ]));
 
 // GROUP BY: SELECT country, COUNT(*) FROM movies GROUP BY country ORDER BY 2 DESC;
