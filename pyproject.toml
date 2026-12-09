@@ -1,7 +1,7 @@
 [project]
 name = "nosql-movies"
 version = "0.1.0"
-description = "Learning MongoDB by porting SQL exercises on a small movies dataset"
+description = "Learning MongoDB by porting SQL exercises, built plan-first with Claude Code and checked by a plan-reviewer subagent"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [

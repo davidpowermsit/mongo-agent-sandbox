@@ -1,6 +1,6 @@
 ---
 name: plan-reviewer
-description: Read-only reviewer that compares code changes against a plan file in docs/plans/ and reports gaps (planned but missing), drift (done differently than planned) and unplanned additions. Use after implementing a plan, or before committing, to check the work matches what was agreed. Pass the plan path, e.g. "review against docs/plans/rest-api.md".
+description: Read-only reviewer that compares code changes against a plan file in docs/plans/ and reports gaps (planned but missing), drift (done differently than planned) and unplanned additions. Use after implementing a plan, or before committing, to check the work matches what was agreed. Pass the plan path, e.g. "review against docs/plans/mongo-agent-sandbox.md".
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

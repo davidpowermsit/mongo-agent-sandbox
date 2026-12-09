@@ -1,8 +1,12 @@
-# nosql-movies
+# mongo-agent-sandbox
 
 A small, disposable sandbox for learning MongoDB by porting SQL exercises on a
 `movies` table. MongoDB runs in Docker inside WSL. You practise in `mongosh`, and
 the same queries are written in typed Python with PyMongo and tested with pytest.
+
+It is also a demo of building plan-first with [Claude Code](https://claude.com/claude-code):
+an approved plan, an implementation, and a read-only **plan-reviewer** subagent that
+checks the code against the plan. See [Built with agents](#built-with-agents).
 
 | Piece | Version |
 |---|---|
@@ -64,6 +68,8 @@ Python REPL: `uv run --with ipython ipython`, then
   validator** (title, rating, year and country required, with BSON types
   string/double/int/string, like `NOT NULL` columns), plus the two user designs.
 - `tests/test_queries.py`: asserts the exact results of every query and the validator.
+- `docs/plans/` and `.claude/agents/`: the approved plan and the plan-reviewer subagent
+  (see [Built with agents](#built-with-agents)).
 
 ### Two ways to model "user's favourite movie"
 
@@ -95,6 +101,55 @@ db.movies.insertOne({ title: "Ok", rating: Double(9), year: 2020, country: "Irel
 ```
 Run `db.getCollectionInfos({ name: "movies" })[0].options.validator` to see the schema.
 Run `make seed` afterwards to remove anything you inserted.
+
+## Built with agents
+
+The project was built with Claude Code in three steps: plan, build, review.
+
+1. **Plan.** Before anything was installed, Claude Code checked the machine (read-only),
+   looked up current versions in the official MongoDB and Docker docs, and wrote a plan
+   covering the database choice, install method, pinned versions, file layout,
+   verification and risks. Nothing was built until the plan was approved. The approved
+   plan is kept word for word in
+   [`docs/plans/mongo-agent-sandbox.md`](docs/plans/mongo-agent-sandbox.md).
+2. **Build and verify.** The implementation followed the plan, and the end-to-end
+   checks ran against the real database: seed counts, exercise results, validator
+   rejections, persistence across restart and reset, pytest, ruff, mypy, and a fresh clone.
+   The checks also caught a mistake in the plan (how mongosh stores whole numbers) and a
+   password printed in `make` output. Both were fixed.
+3. **Review against the plan.** [`.claude/agents/plan-reviewer.md`](.claude/agents/plan-reviewer.md)
+   is a custom **subagent**. It reads a plan from `docs/plans/`, turns it into a checklist
+   and compares it with the code. It reports:
+   - **Gaps**: planned, but missing
+   - **Drift**: done differently than planned
+   - **Unplanned additions**: rated harmless, helpful or risky
+   - **Not verifiable statically**: things only a running system can show
+
+   Each finding comes with `path:line` evidence. The agent is read-only: it has no
+   edit tools and its instructions forbid state-changing commands. If you don't name a
+   plan, it asks which one rather than guessing.
+
+### What the reviews found
+
+| Round | Result | What happened next |
+|---|---|---|
+| 1 | 3 gaps, 6 drifts, 7 unplanned additions | Gaps and small issues fixed. Deviations that were kept, such as building the connection string from `.env` values instead of a `MONGO_URI`, were written up in a **"Changes since approval"** section at the end of the plan. The approved text was left unchanged. |
+| 2 | 0 gaps, 0 drift | The reviewer checked every recorded change against the code. It also found that the password is still visible to `ps`, so the plan's note now says that too. |
+
+Writing deviations down, instead of letting the code quietly move away from the plan,
+is what took the second review to zero drift.
+
+### Run the reviewer yourself
+
+Open Claude Code in this folder (agents in `.claude/agents/` are loaded at startup,
+or run `/agents`) and ask:
+
+```
+use the plan-reviewer agent against docs/plans/mongo-agent-sandbox.md
+```
+
+To review your own changes, write a plan in `docs/plans/`, build it, then run the
+reviewer before committing.
 
 ## SQL to MongoDB cheat sheet
 
@@ -153,5 +208,5 @@ Run `make seed` afterwards to remove anything you inserted.
 ```bash
 docker compose down -v                    # remove container + data volumes
 docker image rm mongo:9.0.8-resolute
-cd .. && rm -rf nosql-movies
+cd .. && rm -rf mongo-agent-sandbox
 ```
