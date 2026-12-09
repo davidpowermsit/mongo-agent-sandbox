@@ -13,6 +13,7 @@ services:
       - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo-data:/data/db           # persists until `make reset`
+      - mongo-config:/data/configdb   # named, so restarts don't leave orphan volumes
       - ./exercises:/exercises:ro     # so mongosh in the container can run them
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
@@ -23,3 +24,4 @@ services:
 
 volumes:
   mongo-data:
+  mongo-config:
